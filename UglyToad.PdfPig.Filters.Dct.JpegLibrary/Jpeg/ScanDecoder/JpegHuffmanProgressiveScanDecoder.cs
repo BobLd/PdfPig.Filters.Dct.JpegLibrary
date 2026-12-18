@@ -128,7 +128,8 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg.ScanDecoder
                         }
                     }
 
-                    if (!HandleRestart(ref bitReader, ref reader))
+                    bool isLastMcu = rowMcu == mcusPerColumn - 1 && colMcu == mcusPerLine - 1;
+                    if (!HandleRestart(ref bitReader, ref reader, isLastMcu))
                     {
                         return;
                     }
@@ -160,7 +161,8 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg.ScanDecoder
 
                         ReadBlockProgressiveDC(ref bitReader, component, scanHeader, ref blockRef);
 
-                        if (!HandleRestart(ref bitReader, ref reader))
+                        bool isLastMcu = blockY == verticalBlockCount - 1 && blockX == horizontalBlockCount - 1;
+                        if (!HandleRestart(ref bitReader, ref reader, isLastMcu))
                         {
                             return;
                         }
@@ -183,7 +185,8 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg.ScanDecoder
 
                         ReadBlockProgressiveAC(ref bitReader, acTable, scanHeader, ref _eobrun, ref blockRef);
 
-                        if (!HandleRestart(ref bitReader, ref reader))
+                        bool isLastMcu = blockY == verticalBlockCount - 1 && blockX == horizontalBlockCount - 1;
+                        if (!HandleRestart(ref bitReader, ref reader, isLastMcu))
                         {
                             return;
                         }
@@ -192,9 +195,10 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg.ScanDecoder
             }
         }
 
-        private bool HandleRestart(ref JpegBitReader bitReader, ref JpegReader reader)
+        private bool HandleRestart(ref JpegBitReader bitReader, ref JpegReader reader, bool isLastMcu)
         {
-            if (_restartInterval > 0 && --_mcusBeforeRestart == 0)
+            // There is no restart marker after the last MCU of the scan
+            if (_restartInterval > 0 && --_mcusBeforeRestart == 0 && !isLastMcu)
             {
                 bitReader.AdvanceAlignByte();
 

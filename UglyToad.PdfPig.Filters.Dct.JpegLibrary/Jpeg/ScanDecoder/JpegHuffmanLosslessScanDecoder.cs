@@ -155,8 +155,9 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg.ScanDecoder
                         }
                     }
 
-                    // Handle restart
-                    if (restartInterval > 0 && --mcusBeforeRestart == 0)
+                    // Handle restart, there is no restart marker after the last MCU of the scan
+                    bool isLastMcu = rowMcu == mcusPerColumn - 1 && colMcu == mcusPerLine - 1;
+                    if (restartInterval > 0 && --mcusBeforeRestart == 0 && !isLastMcu)
                     {
                         bitReader.AdvanceAlignByte();
 
