@@ -134,7 +134,8 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg.ScanDecoder
                         }
                     }
 
-                    if (!HandleRestart(ref bitReader, ref reader, ref scanHeader, ref MemoryMarshal.GetReference(components), components.Length))
+                    bool isLastMcu = rowMcu == mcusPerColumn - 1 && colMcu == mcusPerLine - 1;
+                    if (!HandleRestart(ref bitReader, ref reader, ref scanHeader, ref MemoryMarshal.GetReference(components), components.Length, isLastMcu))
                     {
                         return;
                     }
@@ -166,7 +167,8 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg.ScanDecoder
 
                         ReadBlockProgressiveDC(ref bitReader, component, scanHeader, ref blockRef);
 
-                        if (!HandleRestart(ref bitReader, ref reader, ref scanHeader, ref component, 1))
+                        bool isLastMcu = blockY == verticalBlockCount - 1 && blockX == horizontalBlockCount - 1;
+                        if (!HandleRestart(ref bitReader, ref reader, ref scanHeader, ref component, 1, isLastMcu))
                         {
                             return;
                         }
@@ -188,7 +190,8 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg.ScanDecoder
 
                         ReadBlockProgressiveAC(ref bitReader, component, scanHeader, ref blockRef);
 
-                        if (!HandleRestart(ref bitReader, ref reader, ref scanHeader, ref component, 1))
+                        bool isLastMcu = blockY == verticalBlockCount - 1 && blockX == horizontalBlockCount - 1;
+                        if (!HandleRestart(ref bitReader, ref reader, ref scanHeader, ref component, 1, isLastMcu))
                         {
                             return;
                         }
@@ -197,9 +200,10 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg.ScanDecoder
             }
         }
 
-        private bool HandleRestart(ref JpegBitReader bitReader, ref JpegReader reader, ref JpegScanHeader scanHeader, ref JpegArithmeticDecodingComponent componentRef, int componentCount)
+        private bool HandleRestart(ref JpegBitReader bitReader, ref JpegReader reader, ref JpegScanHeader scanHeader, ref JpegArithmeticDecodingComponent componentRef, int componentCount, bool isLastMcu)
         {
-            if (_restartInterval > 0 && --_mcusBeforeRestart == 0)
+            // There is no restart marker after the last MCU of the scan
+            if (_restartInterval > 0 && --_mcusBeforeRestart == 0 && !isLastMcu)
             {
                 bitReader.AdvanceAlignByte();
 

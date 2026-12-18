@@ -92,16 +92,23 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg
             // Reset frame header
             _frameHeader = default;
 
+            bool hasScan = false;
             bool toContinue = true;
             while (toContinue && !reader.IsEmpty)
             {
                 // Read next marker
                 if (!reader.TryReadMarker(out JpegMarker marker))
                 {
+                    if (hasScan)
+                    {
+                        // The EndOfImage marker is missing, the end of the data ends the image
+                        break;
+                    }
                     ThrowInvalidDataException(reader.ConsumedByteCount, "No marker found.");
                 }
 
                 toContinue = ProcessMarkerForIdentification(marker, ref reader, loadQuantizationTables);
+                hasScan |= marker == JpegMarker.StartOfScan;
             }
 
             if (_frameHeader is null)
@@ -613,17 +620,24 @@ namespace UglyToad.PdfPig.Filters.Dct.JpegLibrary.Jpeg
 
             try
             {
+                bool hasScan = false;
                 bool toContinue = true;
                 while (toContinue && !reader.IsEmpty)
                 {
                     // Read next marker
                     if (!reader.TryReadMarker(out JpegMarker marker))
                     {
+                        if (hasScan)
+                        {
+                            // The EndOfImage marker is missing, the end of the data ends the image
+                            return;
+                        }
                         ThrowInvalidDataException(reader.ConsumedByteCount, "No marker found.");
                         return;
                     }
 
                     toContinue = ProcessMarkerForDecode(marker, ref reader);
+                    hasScan |= marker == JpegMarker.StartOfScan;
                 }
             }
             finally
